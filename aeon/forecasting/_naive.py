@@ -27,7 +27,6 @@ class NaiveForecaster(
             - "last" predicts the last value of the input series for all horizon steps.
             - "mean": predicts the mean of the input series for all horizon steps.
             - "seasonal_last": predicts the last season value in the training series.
-              Returns np.nan if the effective seasonal data is empty.
     seasonal_period : int, default=1
         The seasonal period to use for the "seasonal_last" strategy.
         E.g., 12 for monthly data with annual seasonality.
@@ -55,6 +54,20 @@ class NaiveForecaster(
         elif self.strategy == "mean":
             return np.mean(y_squeezed)
         elif self.strategy == "seasonal_last":
+            if isinstance(self.seasonal_period, bool) or not isinstance(
+                self.seasonal_period, (int, np.integer)
+            ):
+                raise ValueError("seasonal_period must be a positive integer.")
+            if self.seasonal_period < 1:
+                raise ValueError("seasonal_period must be a positive integer.")
+
+            n_timepoints = y_squeezed.shape[0] if y_squeezed.ndim > 0 else 1
+            if self.seasonal_period > n_timepoints:
+                raise ValueError(
+                    "seasonal_period must not be larger than the number of "
+                    "observations in y."
+                )
+
             period = y_squeezed[-self.seasonal_period :]
             idx = (self.horizon - 1) % self.seasonal_period
             return period[idx]

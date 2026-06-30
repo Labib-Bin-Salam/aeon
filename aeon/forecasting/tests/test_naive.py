@@ -61,6 +61,29 @@ def test_naive_forecaster_seasonal_last_strategy():
     np.testing.assert_array_equal(pred, expected)
 
 
+@pytest.mark.parametrize("seasonal_period", [0, -1, 1.5, True])
+def test_naive_forecaster_seasonal_last_rejects_invalid_period(seasonal_period):
+    """Test seasonal_last raises a clear error for invalid seasonal periods."""
+    data = np.arange(5.0)
+    forecaster = NaiveForecaster(
+        strategy="seasonal_last", seasonal_period=seasonal_period
+    )
+
+    with pytest.raises(ValueError, match="positive integer"):
+        forecaster.predict(data)
+
+
+def test_naive_forecaster_seasonal_last_rejects_period_longer_than_series():
+    """Test seasonal_last raises a clear error when no full season is available."""
+    data = np.arange(5.0)
+    forecaster = NaiveForecaster(
+        strategy="seasonal_last", seasonal_period=10, horizon=10
+    )
+
+    with pytest.raises(ValueError, match="number of observations"):
+        forecaster.predict(data)
+
+
 def test_predict():
     """Test different input for private predict."""
     forecaster = NaiveForecaster(strategy="mean")
